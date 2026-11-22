@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>markrivet</title>
+<meta name="description" content="markrivet (Rivet for short) checks every write to ordinary Markdown against a revision of exactly the part it replaces.">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<style>
+:root{
+  --bg:#E9EFE7; --sheet:#F5F8F3; --ink:#1A2735; --muted:#526170; --rule:#B9CBD8; --stamp:#5A3E9E;
+  --f-display:"Avenir Next",Avenir,"Segoe UI",sans-serif;
+  --f-body:-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111813; --sheet:#172019; --ink:#DCE5DE; --muted:#93A39A; --rule:#2C3A33; --stamp:#B39BEF;
+}}
+:root[data-theme="dark"]{
+  --bg:#111813; --sheet:#172019; --ink:#DCE5DE; --muted:#93A39A; --rule:#2C3A33; --stamp:#B39BEF;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:400 1.05rem/1.55 var(--f-body);padding:16px}
+main{max-width:34rem;background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:2.25rem}
+h1{display:flex;align-items:center;gap:.75rem;margin:0 0 1rem;font:700 2rem/1 var(--f-display);letter-spacing:-.015em}
+h1 img{width:2.25rem;height:2.25rem}
+p{margin:0 0 1rem}
+small{color:var(--muted)}
+a{color:var(--stamp)}
+</style>
+</head>
+<body>
+<main>
+  <h1><img src="assets/logo.svg" alt="">markrivet</h1>
+  <p>markrivet (Rivet for short) checks every write to ordinary Markdown against a revision of exactly the part it replaces, so two agents can change different parts of the same file at once and both changes land.</p>
+  <p>The site and the first release are on their way.</p>
+  <small>Ids by <a href="https://markstay.org">markstay</a>.</small>
+</main>
+</body>
+</html>
