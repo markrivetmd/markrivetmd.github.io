@@ -1,39 +1,842 @@
 <!doctype html>
 <html lang="en">
-<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>markrivet</title>
 <meta name="description" content="markrivet (Rivet for short) checks every write to ordinary Markdown against a revision of exactly the part it replaces.">
+<title>markrivet</title>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
+/* Layout: an account-book page. Green ledger paper, blue ruling, a red double margin rule,
+   violet rubber-stamp ink as the one accent. Double rules close each section, as under a total. */
 :root{
-  --bg:#E9EFE7; --sheet:#F5F8F3; --ink:#1A2735; --muted:#526170; --rule:#B9CBD8; --stamp:#5A3E9E;
-  --f-display:"Avenir Next",Avenir,"Segoe UI",sans-serif;
-  --f-body:-apple-system,"Segoe UI",Roboto,sans-serif;
+  --bg:#E9EFE7; --sheet:#F5F8F3; --ink:#1A2735; --muted:#526170; --rule:#B9CBD8; --rule-soft:#D5E0E6;
+  --margin:#C2473B; --stamp:#5A3E9E; --stamp-soft:#E6E0F2; --refuse:#B23A2C; --ok:#2E7350;
+  --code-bg:#17222C; --code-ink:#D8E1E8; --code-dim:#7D8E9B; --code-key:#B9A6EC;
+  --f-display:"Bricolage Grotesque","Avenir Next",Avenir,"Segoe UI",sans-serif;
+  --f-body:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --f-stamp:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --s1:.25rem; --s2:.5rem; --s3:.75rem; --s4:1rem; --s5:1.5rem; --s6:2.25rem; --s7:3.5rem; --s8:5rem;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#111813; --sheet:#172019; --ink:#DCE5DE; --muted:#93A39A; --rule:#2C3A33; --stamp:#B39BEF;
-}}
+  --bg:#111813; --sheet:#172019; --ink:#DCE5DE; --muted:#93A39A; --rule:#2C3A33; --rule-soft:#222E28;
+  --margin:#D9685B; --stamp:#B39BEF; --stamp-soft:#2A2440; --refuse:#E8786A; --ok:#71C496;
+  --code-bg:#0A0F0C; --code-ink:#D8E1E8; --code-dim:#6F8078; --code-key:#B9A6EC;
+  color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#111813; --sheet:#172019; --ink:#DCE5DE; --muted:#93A39A; --rule:#2C3A33; --stamp:#B39BEF;
-}
+  --bg:#111813; --sheet:#172019; --ink:#DCE5DE; --muted:#93A39A; --rule:#2C3A33; --rule-soft:#222E28;
+  --margin:#D9685B; --stamp:#B39BEF; --stamp-soft:#2A2440; --refuse:#E8786A; --ok:#71C496;
+  --code-bg:#0A0F0C; --code-ink:#D8E1E8; --code-dim:#6F8078; --code-key:#B9A6EC;
+  color-scheme:dark}
+
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:400 1.05rem/1.55 var(--f-body);padding:16px}
-main{max-width:34rem;background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:2.25rem}
-h1{display:flex;align-items:center;gap:.75rem;margin:0 0 1rem;font:700 2rem/1 var(--f-display);letter-spacing:-.015em}
-h1 img{width:2.25rem;height:2.25rem}
-p{margin:0 0 1rem}
-small{color:var(--muted)}
-a{color:var(--stamp)}
+body{background:var(--bg);color:var(--ink);font:400 1.0625rem/1.6 var(--f-body);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+a{color:var(--stamp);text-underline-offset:3px;text-decoration-thickness:1px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--stamp);outline-offset:3px;border-radius:2px}
+code,pre{font-family:var(--f-mono)}
+:not(pre)>code{font-size:.86em;background:var(--sheet);border:1px solid var(--rule-soft);padding:.05em .35em;border-radius:3px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.05;letter-spacing:-.015em}
+p{margin:0}
+.wrap{max-width:68rem;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.prose{max-width:40rem}
+.muted{color:var(--muted)}
+
+/* header */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule)}
+.top .wrap{display:flex;align-items:center;gap:var(--s4);padding-block:var(--s3);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:.5rem;text-decoration:none;color:var(--ink);font:800 1.35rem/1 var(--f-display);letter-spacing:-.02em}
+.brand svg{width:24px;height:24px}
+.rev{font:700 .78rem/1 var(--f-stamp);letter-spacing:.12em;text-transform:uppercase;color:var(--stamp);border:1.5px solid var(--stamp);padding:.22rem .4rem .18rem;border-radius:3px;transform:rotate(-3deg)}
+nav.main{display:flex;gap:.1rem;margin-left:auto;flex-wrap:wrap}
+.gh{display:inline-flex;align-items:center;gap:.4rem;color:var(--ink);text-decoration:none;font:500 .9rem/1 var(--f-body);padding:.45rem .6rem;border:1px solid var(--rule);border-radius:3px}
+.gh:hover{border-color:var(--ink);background:var(--sheet)}
+.gh svg{width:18px;height:18px;fill:currentColor}
+nav.main a{font:500 .9rem/1 var(--f-body);color:var(--muted);text-decoration:none;padding:.5rem .6rem;border-radius:3px}
+nav.main a:hover{color:var(--ink);background:var(--sheet)}
+nav.main a[aria-current="page"]{color:var(--ink);box-shadow:inset 0 -2px 0 var(--stamp)}
+
+/* the double rule that closes a section, as under a total */
+.total{height:7px;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);opacity:.55}
+
+.eyebrow{font:500 .74rem/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.band{padding-block:var(--s7)}
+h2{font-size:clamp(1.8rem,3.6vw,2.6rem);font-weight:750}
+h3{font-size:1.12rem;font-weight:700;letter-spacing:-.005em}
+.stack-3>*+*{margin-top:var(--s3)}
+.stack-4>*+*{margin-top:var(--s4)}
+
+/* stamps */
+.stamp{display:inline-block;font:700 .82rem/1 var(--f-stamp);letter-spacing:.14em;text-transform:uppercase;padding:.3rem .5rem .26rem;border:2px solid currentColor;border-radius:3px;transform:rotate(-4deg);white-space:nowrap}
+.stamp.v{color:var(--stamp)} .stamp.r{color:var(--refuse)}
+
+/* hero */
+.hero{padding-block:var(--s7) var(--s6)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:var(--s6);align-items:center}
+.hero h1{font-size:clamp(2.4rem,5.4vw,4rem);font-weight:800;margin-top:var(--s4)}
+.hero h1 .ok{color:var(--stamp)}
+.hero .lede{font-size:1.18rem;color:var(--muted);margin-top:var(--s5);max-width:34rem}
+.cta{display:flex;gap:var(--s3);margin-top:var(--s6);flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:.5rem;font:600 .95rem/1 var(--f-body);padding:.85rem 1.15rem;border-radius:3px;text-decoration:none;border:1px solid var(--ink)}
+.btn.solid{background:var(--ink);color:var(--bg)}
+.btn.line{color:var(--ink)}
+.figure{min-width:0}
+.figure svg{width:100%;height:auto;display:block}
+.cap{font:400 .78rem/1.4 var(--f-mono);color:var(--muted);margin-top:var(--s2)}
+
+/* svg tokens */
+.s-page{fill:var(--sheet);stroke:var(--rule)}
+.s-rule{stroke:var(--rule-soft);fill:none}
+.s-margin{stroke:var(--margin);fill:none}
+.s-bar{fill:var(--rule-soft)}
+.s-bar2{fill:var(--rule)}
+.s-txt{fill:var(--ink);font:600 13px var(--f-mono)}
+.s-dim{fill:var(--muted);font:400 10.5px var(--f-mono)}
+.s-ok{stroke:var(--ok);fill:none}
+.s-ref{stroke:var(--refuse);fill:none}
+.s-tag{fill:var(--bg);stroke:var(--ink)}
+.s-tagt{fill:var(--ink);font:600 11px var(--f-mono)}
+.s-box{fill:none;stroke:var(--ink)}
+.s-stamp{fill:none;stroke:var(--stamp)}
+.s-stampt{fill:var(--stamp);font:700 13px var(--f-stamp);letter-spacing:.14em}
+.s-reft{fill:var(--refuse);font:700 14px var(--f-stamp);letter-spacing:.12em}
+.s-refbox{fill:var(--sheet);stroke:var(--refuse)}
+
+/* split + tables */
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:var(--s6);align-items:start}
+.tablebox{overflow-x:auto;border:1px solid var(--rule);background:var(--sheet)}
+table{border-collapse:collapse;width:100%;font-size:.95rem;min-width:34rem}
+th,td{text-align:left;padding:.75rem .9rem;border-bottom:1px solid var(--rule-soft);vertical-align:top}
+th{font:500 .72rem/1.2 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:var(--bg)}
+tr:last-child td{border-bottom:0}
+tr.us td{background:var(--stamp-soft)}
+.fail{color:var(--refuse);font-weight:500}
+.pass{color:var(--ok);font-weight:600}
+
+/* grids of ruled cells */
+.cells{display:grid;gap:1px;background:var(--rule);border:1px solid var(--rule);margin-top:var(--s5)}
+.cells.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cells.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cells>div{background:var(--sheet);padding:var(--s4);display:grid;gap:var(--s2);align-content:start;min-width:0}
+.cells b{font-family:var(--f-display);font-size:1.04rem;font-weight:700}
+.cells span{color:var(--muted);font-size:.92rem}
+.cells code{font-size:.76rem;white-space:normal;word-break:break-word;justify-self:start}
+
+/* three moves */
+.parts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:var(--s6);border-top:1px solid var(--rule)}
+.part{padding:var(--s5) var(--s5) var(--s5) 0;display:grid;gap:var(--s3);align-content:start}
+.part+.part{padding-left:var(--s5);border-left:1px solid var(--rule)}
+.part .verb{font:800 2.2rem/1 var(--f-display);letter-spacing:-.02em}
+.part .verb span{color:var(--stamp)}
+.part p{color:var(--muted);font-size:.98rem}
+.part code{font-size:.8em;justify-self:start}
+
+/* code */
+pre{background:var(--code-bg);color:var(--code-ink);padding:var(--s4) var(--s5);margin:0;overflow-x:auto;font-size:.84rem;line-height:1.6;border-radius:3px}
+pre .c{color:var(--code-dim)} pre .k{color:var(--code-key)} pre .r{color:#F08B72} pre .g{color:#86D0A4}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s4);margin-top:var(--s5)}
+.pair>div{min-width:0}
+.pair .label{font:500 .72rem/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:var(--s2)}
+
+.facts{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s5);font:400 .85rem/1.5 var(--f-mono);color:var(--muted);padding-block:var(--s5);border-top:1px solid var(--rule)}
+.facts b{color:var(--ink);font-weight:500}
+
+/* OKF strip */
+.okf{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.1fr);gap:var(--s5) var(--s6);align-items:start;margin-top:var(--s6);padding:var(--s5);border:1px solid var(--rule);background:var(--sheet)}
+.okf .stamp{margin-top:.2rem;justify-self:start}
+.okf p{color:var(--muted);font-size:.96rem}
+
+/* inner page head */
+.phead{padding-block:var(--s7) var(--s5)}
+.phead h1{font-size:clamp(2.2rem,5vw,3.5rem);font-weight:800;margin-top:var(--s3)}
+.phead p{font-size:1.15rem;color:var(--muted);margin-top:var(--s4);max-width:40rem}
+
+ol.pipe{list-style:none;padding:0;margin:var(--s5) 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);counter-reset:p}
+ol.pipe li{background:var(--sheet);padding:var(--s4);counter-increment:p;display:grid;gap:var(--s2);align-content:start}
+ol.pipe li::before{content:counter(p,decimal-leading-zero);font:500 .75rem/1 var(--f-mono);color:var(--stamp)}
+ol.pipe li b{font-family:var(--f-display);font-size:1.02rem}
+ol.pipe li span{color:var(--muted);font-size:.9rem;line-height:1.5}
+ol.pipe li.opt{background:repeating-linear-gradient(-45deg,var(--sheet) 0 8px,var(--bg) 8px 16px)}
+
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s6);margin-top:var(--s5)}
+.cols>div,.cols>pre{min-width:0}
+.cols>div{display:grid;gap:var(--s3);align-content:start}
+.cols p{color:var(--muted)}
+
+.steps{display:grid;gap:var(--s6);margin-top:var(--s5)}
+.step{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:var(--s5);align-items:start}
+.step>*{min-width:0}
+.step .n{font:500 .75rem/1 var(--f-mono);color:var(--stamp);letter-spacing:.1em}
+.step h3{margin-top:var(--s2)}
+.step p{color:var(--muted);margin-top:var(--s2);font-size:.98rem}
+.step.refused pre{box-shadow:inset 3px 0 0 var(--refuse)}
+.step.applied pre{box-shadow:inset 3px 0 0 var(--ok)}
+
+ul.ticks{list-style:none;padding:0;margin:var(--s4) 0 0;display:grid;gap:var(--s3)}
+ul.ticks li{padding-left:1.6rem;position:relative}
+ul.ticks li::before{content:"";position:absolute;left:.15rem;top:.3em;width:.45rem;height:.8rem;border-right:2px solid var(--ok);border-bottom:2px solid var(--ok);transform:rotate(40deg)}
+ul.ticks.no li::before{border:0;width:.75rem;height:2px;top:.75em;background:var(--muted);transform:none}
+
+.copyrow{position:relative}
+.copy{position:absolute;top:.5rem;right:.5rem;font:500 .72rem/1 var(--f-mono);background:transparent;color:var(--code-dim);border:1px solid var(--code-dim);padding:.35rem .5rem;border-radius:3px;cursor:pointer}
+.copy:hover{color:var(--code-ink);border-color:var(--code-ink)}
+
+table.matrix{min-width:46rem}
+table.matrix th:first-child,table.matrix td:first-child{min-width:12rem}
+table.matrix td{font-size:.9rem}
+table.matrix td small{display:block;color:var(--muted);font-size:.8rem;margin-top:.15rem}
+.m{display:inline-block;font:500 .72rem/1 var(--f-mono);letter-spacing:.04em;padding:.3rem .4rem;border-radius:2px;white-space:nowrap}
+.m.y{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.m.p{color:var(--muted);background:color-mix(in srgb,var(--muted) 14%,transparent)}
+.m.n{color:var(--refuse);background:color-mix(in srgb,var(--refuse) 12%,transparent)}
+.note{font-size:.85rem;color:var(--muted);margin-top:var(--s3);max-width:52rem}
+.else{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s4) var(--s6);margin-top:var(--s5)}
+.else>div{display:grid;gap:var(--s1);align-content:start}
+.else p{color:var(--muted);font-size:.96rem}
+.wins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s5);margin-top:var(--s6)}
+.wins>div{display:grid;gap:var(--s2);align-content:start;border-top:2px solid var(--ink);padding-top:var(--s3)}
+.wins p{color:var(--muted);font-size:.96rem}
+
+footer{margin-top:var(--s6);border-top:1px solid var(--rule);padding-block:var(--s6)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:var(--s4) var(--s6);justify-content:space-between;font-size:.88rem;color:var(--muted)}
+.next{display:flex;justify-content:flex-end;margin-top:var(--s6)}
+.next a{font:700 1.1rem/1 var(--f-display);text-decoration:none;color:var(--ink);border-bottom:2px solid var(--stamp);padding-bottom:.3rem}
+
+@media (max-width:860px){
+  .hero .wrap,.split,.step,.cols,.else{grid-template-columns:minmax(0,1fr)}
+  .parts{grid-template-columns:minmax(0,1fr)}
+  .part,.part+.part{padding:var(--s5) 0;border-left:0;border-bottom:1px solid var(--rule)}
+  ol.pipe,.cells.c3,.cells.c4,.wins{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pair{grid-template-columns:minmax(0,1fr)}
+  .okf{grid-template-columns:minmax(0,1fr)}
+  nav.main{margin-left:0;width:100%;order:3}
+  .gh{margin-left:auto;order:2}
+}
+@media (max-width:480px){.gh span{display:none}.gh{padding:.45rem}}
+@media (max-width:420px){
+  ol.pipe,.cells.c3,.cells.c4,.wins{grid-template-columns:minmax(0,1fr)}
+  table{min-width:0} th,td{padding:.6rem .65rem} table.matrix{min-width:40rem}
+}
+@media (prefers-reduced-motion:no-preference){
+  .btn{transition:transform .15s} .btn:hover{transform:translateY(-1px)}
+  #ledger .st{transform-box:fill-box;transform-origin:center;animation:thump .45s cubic-bezier(.3,1.6,.5,1) both}
+  #ledger .st1{animation-delay:.35s} #ledger .st2{animation-delay:.6s} #ledger .st3{animation-delay:.95s}
+  @keyframes thump{from{transform:scale(1.25)}to{transform:none}}
+}
 </style>
-</head>
-<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#home" aria-label="markrivet home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><defs><radialGradient id="cubf" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#C98A52"/><stop offset=".6" stop-color="#A4642F"/><stop offset="1" stop-color="#6E3D1B"/></radialGradient><radialGradient id="cubc" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#E8B585"/><stop offset=".55" stop-color="#B9773F"/><stop offset="1" stop-color="#7C4520"/></radialGradient></defs><circle cx="16" cy="16" r="13.6" fill="url(#cubf)" stroke="#55301A" stroke-width=".9"/><circle cx="16" cy="16" r="9.4" fill="none" stroke="#5E3519" stroke-width="1.1"/><circle cx="16" cy="16" r="8.5" fill="none" stroke="#E6B07C" stroke-width=".6" opacity=".7"/><circle cx="16" cy="16" r="7.6" fill="url(#cubc)"/><circle cx="16" cy="16" r="2.4" fill="#5E3519"/><circle cx="15.6" cy="15.6" r="1" fill="#2E190B" opacity=".7"/><path d="M11.2 13.3a5.4 5.4 0 0 1 3.4-3.6" fill="none" stroke="#FBE3C8" stroke-width="1.3" stroke-linecap="round" opacity=".6"/></svg>
+      markrivet
+    </a>
+    <nav class="main" aria-label="Pages">
+      <a href="#home">Overview</a>
+      <a href="#why">Why Markdown</a>
+      <a href="#how">How it works</a>
+      <a href="#walkthrough">Walkthrough</a>
+      <a href="#safety">Write safety</a>
+      <a href="#start">Get started</a>
+    </nav>
+    <a class="gh" href="https://github.com/markrivetmd/markrivet" aria-label="markrivet on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+  </div>
+</header>
+
 <main>
-  <h1><img src="assets/logo.svg" alt="">markrivet</h1>
-  <p>markrivet (Rivet for short) checks every write to ordinary Markdown against a revision of exactly the part it replaces, so two agents can change different parts of the same file at once and both changes land.</p>
-  <p>The site and the first release are on their way.</p>
-  <small>Ids by <a href="https://markstay.org">markstay</a>.</small>
+<!-- ============ HOME ============ -->
+<section class="view" id="v-home" data-view="home">
+  <div class="hero">
+    <div class="wrap">
+      <div>
+        <div class="eyebrow">Markdown files · many agents · one record</div>
+        <h1>Every agent's write is <span class="ok">entered</span>. Stale ones are refused.</h1>
+        <p class="lede">markrivet (Rivet for short) checks every write to ordinary Markdown against a revision of exactly the part it replaces. It works on any file as it stands, and stable ids are there when an address has to outlast edits. Two agents can change different parts of the same file at the same moment, and both changes land.</p>
+        <div class="cta">
+          <a class="btn solid" href="#walkthrough">See it run</a>
+          <a class="btn line" href="#how">How it works</a>
+        </div>
+      </div>
+      <div class="figure">
+        <svg id="ledger" viewBox="0 0 560 470" role="img" aria-labelledby="lg-t">
+          <title id="lg-t">Three agents write to one Markdown file. Agent A ticks a step and agent B appends a note; both writes are stamped entered. Agent C writes from a stale read and is stamped refused.</title>
+          <rect x="130" y="20" width="300" height="410" rx="2" class="s-page"/>
+          <g id="rules"></g>
+          <path d="M148 20 V430 M151.5 20 V430" class="s-margin" stroke-width="1"/>
+          <text x="162" y="52" class="s-txt"># Release plan</text>
+          <text x="162" y="104" class="s-txt">## Steps</text>
+          <rect x="162" y="135" width="11" height="11" class="s-box"/>
+          <path d="M164 141l3 3 5-7" class="s-ok" stroke-width="2"/>
+          <rect x="182" y="136" width="130" height="7" class="s-bar2"/>
+          <rect x="182" y="150" width="96" height="5" class="s-bar"/>
+          <rect x="162" y="185" width="11" height="11" class="s-box"/>
+          <path d="M164 191l3 3 5-7" class="s-ok" stroke-width="2"/>
+          <rect x="182" y="186" width="120" height="7" class="s-bar2"/>
+          <rect x="182" y="200" width="110" height="5" class="s-bar"/>
+          <rect x="162" y="235" width="11" height="11" class="s-box"/>
+          <rect x="182" y="236" width="128" height="7" class="s-bar2"/>
+          <rect x="182" y="250" width="80" height="5" class="s-bar"/>
+          <text x="162" y="300" class="s-txt">## Notes</text>
+          <rect x="162" y="324" width="200" height="5" class="s-bar"/>
+          <rect x="162" y="346" width="170" height="5" class="s-bar"/>
+          <rect x="162" y="368" width="186" height="5" class="s-bar"/>
+          <g class="st st1"><g transform="rotate(-6 368 142)"><rect x="328" y="130" width="84" height="24" rx="3" class="s-stamp" stroke-width="2"/><text x="337" y="147" class="s-stampt">ENTERED</text></g></g>
+          <g class="st st2"><g transform="rotate(5 380 346)"><rect x="340" y="334" width="84" height="24" rx="3" class="s-stamp" stroke-width="2"/><text x="349" y="351" class="s-stampt">ENTERED</text></g></g>
+          <g>
+            <rect x="12" y="126" width="84" height="30" rx="2" class="s-tag"/>
+            <text x="24" y="145" class="s-tagt">agent A</text>
+            <path d="M96 141 H156" class="s-ok" stroke-width="1.6"/>
+            <path d="M150 136l7 5-7 5" class="s-ok" stroke-width="1.6"/>
+            <text x="12" y="172" class="s-dim">tick step</text>
+          </g>
+          <g>
+            <rect x="12" y="206" width="84" height="30" rx="2" class="s-tag"/>
+            <text x="24" y="225" class="s-tagt">agent C</text>
+            <path d="M96 221 Q126 221 140 205 L154 196" class="s-ref" stroke-width="1.6" stroke-dasharray="4 3"/>
+            <path d="M132 186l10 10M142 186l-10 10" class="s-ref" stroke-width="2"/>
+            <text x="12" y="252" class="s-dim">read 2 min ago</text>
+          </g>
+          <g>
+            <rect x="464" y="380" width="84" height="30" rx="2" class="s-tag"/>
+            <text x="476" y="399" class="s-tagt">agent B</text>
+            <path d="M506 380 V350 H434" class="s-ok" stroke-width="1.6"/>
+            <path d="M440 345l-7 5 7 5" class="s-ok" stroke-width="1.6"/>
+            <text x="464" y="426" class="s-dim">append note</text>
+          </g>
+          <g class="st st3"><g transform="rotate(-5 270 425)">
+            <rect x="152" y="400" width="236" height="50" rx="3" class="s-refbox" stroke-width="2.2"/>
+            <text x="166" y="422" class="s-reft">REFUSED · GUARD_CONFLICT</text>
+            <text x="166" y="439" class="s-dim">agent C · current: c802a989…</text>
+          </g></g>
+        </svg>
+        <p class="cap">FIG. 1 · Three writers, one file. Each write carries the revision it read.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap"><div class="total" aria-hidden="true"></div></div>
+
+  <div class="band">
+    <div class="wrap split">
+      <div class="prose stack-4">
+        <div class="eyebrow">The problem</div>
+        <h2>Shared files lose work quietly.</h2>
+        <p>A Markdown file is the easiest shared state there is: a plan, a task list, a changelog, a handover note. People edit it by hand, git diffs it, every agent can read it. It stops being safe once several agents write to the same file at once.</p>
+        <p>Nothing errors. A ticked step comes back unticked, a note goes missing, and nobody notices until someone asks why.</p>
+      </div>
+      <div class="tablebox">
+        <table>
+          <thead><tr><th>How the edit is made</th><th>What goes wrong</th></tr></thead>
+          <tbody>
+            <tr><td>Rewrite the whole file</td><td class="fail">Last writer wins. Another agent's change is erased.</td></tr>
+            <tr><td>Find and replace text</td><td class="fail">The match is ambiguous, or the text changed since it was read.</td></tr>
+            <tr><td>Edit by line number</td><td class="fail">Lines shift under a concurrent insert, so the edit lands on the wrong item.</td></tr>
+            <tr class="us"><td><b>Rivet:</b> address by id, guard by revision</td><td class="pass">Both edits land, or the stale one is refused with the current revision.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap"><div class="total" aria-hidden="true"></div></div>
+
+  <div class="band">
+    <div class="wrap">
+      <div class="prose stack-4">
+        <div class="eyebrow">What it is for</div>
+        <h2>Files that agents read and write.</h2>
+        <p class="muted">Ids, guarded writes and frontmatter work on any Markdown document. In each of these, one agent can change its part while another works elsewhere in the same file.</p>
+      </div>
+      <div class="cells c3">
+        <div><b>Task list</b><span>Tick one item while another agent adds the next. Neither edit erases the other.</span><code>set done, insert item</code></div>
+        <div><b>Plan</b><span>Close a phase and record the result while another agent appends progress.</span><code>set status: complete</code></div>
+        <div><b>Handover</b><span>Rewrite "Next step" under its guard. The log and the context stay byte for byte.</span><code>set section Next step</code></div>
+        <div><b>Decision record</b><span>Accept a decision, record who reviewed it, or point it at the one that replaced it.</span><code>append_key_item verified</code></div>
+        <div><b>Runbook</b><span>Add an incident note under a step. The steps themselves are verified untouched.</span><code>append to section</code></div>
+        <div><b>Changelog</b><span>Several release agents add entries under Unreleased without erasing each other.</span><code>append to Unreleased</code></div>
+        <div><b>Research notes</b><span>Several agents file findings under dated headings in one notebook.</span><code>append under a heading</code></div>
+        <div><b>Agent instructions</b><span>Add a rule under its heading in AGENTS.md without rewriting the rest.</span><code>append to section</code></div>
+        <div><b>Spec or design doc</b><span>Two reviewers revise different sections at once, and both edits land.</span><code>set section, guard each</code></div>
+      </div>
+      <div class="cols" style="margin-top:var(--s6)">
+        <div>
+          <h3>Typed: checkbox lists</h3>
+          <p>A schema turns <code>- [ ]</code> items into records with fields read from the text: a tag, a bold title, a date, <code>**Label**:</code> lines. Task lists, release checklists, review findings and acceptance criteria all work.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap"><div class="total" aria-hidden="true"></div></div>
+
+  <div class="band">
+    <div class="wrap">
+      <div class="eyebrow">Three moves</div>
+      <h2 style="margin-top:var(--s3);max-width:36rem">Address it. Guard it. Commit it.</h2>
+      <div class="parts">
+        <div class="part">
+          <div class="verb">Address<span>.</span></div>
+          <p>Name a section by its heading path and an item by its place among that section's list items, on any file, no setup. For addresses that survive moves and renames, stamp short ids that other <a href="https://markstay.org">markstay</a> tools read too.</p>
+          <code>&lt;!-- stay:VP4SsEmk --&gt;</code>
+        </div>
+        <div class="part">
+          <div class="verb">Guard<span>.</span></div>
+          <p>A read returns a revision of exactly that unit. A write must present it. If the unit changed in between, the write is refused, and told what is there now or where the item went.</p>
+          <code>rivet:v1:action:c802a989…</code>
+        </div>
+        <div class="part">
+          <div class="verb">Commit<span>.</span></div>
+          <p>Optionally, each accepted write becomes exactly one git commit, made under the project lock, so it never sweeps up another session's unsaved edits.</p>
+          <code>"git": {"commit": "per-write"}</code>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap"><div class="total" aria-hidden="true"></div></div>
+
+  <div class="band">
+    <div class="wrap">
+      <div class="prose stack-4">
+        <div class="eyebrow">Still just Markdown</div>
+        <h2>The file stays yours.</h2>
+        <p>Rivet needs nothing added to start. Ids, when you want them, live in comments that renderers hide. Agents write through Rivet, so every change is guarded; people read and ask. The file still opens in any editor and diffs stay readable, and a hand edit made anyway is never overwritten. A hand edit elsewhere in the file rides along untouched. One to the same item refuses the agent's write, with the current revision or, for a positional handle, where the item went; the agent re-reads, sees the edit, and retries on top of it or drops its change (<a href="#walkthrough">steps 5 and 6</a>). With per-write commits, <code>adopt</code> commits the hand edit as its own commit, named in an <code>Includes-outside-edit</code> trailer.</p>
+      </div>
+      <div class="pair">
+        <div><div class="label">Before</div>
+<pre>## Steps
+
+- [ ] `agent` **Refresh the
+      fixtures. (2026-09-03)**
+      **Gate**: the fixture
+      diff is empty.</pre></div>
+        <div><div class="label">After <code>markrivet stamp</code></div>
+<pre>## Steps
+<span class="c">&lt;!-- stay:c4SXHtlX hash=… --&gt;</span>
+
+- [ ] `agent` **Refresh the
+      fixtures. (2026-09-03)**
+      **Gate**: the fixture
+      diff is empty. <span class="k">&lt;!-- stay:VP4SsEmk --&gt;</span></pre></div>
+      </div>
+      <div class="facts" style="margin-top:var(--s7)">
+        <span><b>0.1</b> early release</span>
+        <span><b>Rust</b> CLI, JSON in, JSON out</span>
+        <span><b>Linux</b> first</span>
+        <span><b>markstay v1.10</b> ids</span>
+        <span><b>No database</b>, no daemon</span>
+      </div>
+      <div class="next"><a href="#why">Why Markdown →</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ WHY ============ -->
+<section class="view" id="v-why" data-view="why" hidden>
+  <div class="wrap phead">
+    <div class="eyebrow">Why Markdown</div>
+    <h1>Agent state is already a document. Keep it one.</h1>
+    <p>The files agents share hold two things: what to do, and why. Why a decision went one way, what was tried, what has to be true before something counts as done. People write the reasons, agents do the work, and both need to read all of it.</p>
+  </div>
+  <div class="wrap"><div class="total" aria-hidden="true"></div></div>
+  <div class="band" style="padding-top:var(--s6)">
+    <div class="wrap split">
+      <div class="prose stack-4">
+        <h2>Split state loses the reason.</h2>
+        <p class="muted">Move the to-do items into an issue tracker or a database and the reasoning stays in a doc, a wiki or a chat thread. An agent picking up the work now makes several authenticated calls to rebuild what one file used to say, and the person reviewing its change cannot see the state change in the same diff.</p>
+      </div>
+      <div class="figure">
+        <svg viewBox="0 0 520 260" role="img" aria-labelledby="sc-t">
+          <title id="sc-t">Left: an agent reaches into an issue tracker, a wiki and the repository separately. Right: the same agent reads one Markdown file that holds the work and the reasons.</title>
+          <text x="20" y="22" class="s-dim">SPLIT</text>
+          <rect x="20" y="40" width="100" height="44" rx="2" class="s-page"/><text x="30" y="67" class="s-tagt">issue tracker</text>
+          <rect x="20" y="104" width="100" height="44" rx="2" class="s-page"/><text x="30" y="131" class="s-tagt">wiki page</text>
+          <rect x="20" y="168" width="100" height="44" rx="2" class="s-page"/><text x="30" y="195" class="s-tagt">repo</text>
+          <rect x="172" y="112" width="70" height="28" rx="2" class="s-tag"/><text x="183" y="130" class="s-tagt">agent</text>
+          <path d="M172 120 L120 62" class="s-ref" stroke-width="1.4" stroke-dasharray="4 3"/>
+          <path d="M172 126 H120" class="s-ref" stroke-width="1.4" stroke-dasharray="4 3"/>
+          <path d="M172 132 L120 190" class="s-ref" stroke-width="1.4" stroke-dasharray="4 3"/>
+          <text x="20" y="240" class="s-dim">3 sources · 2 logins · no shared diff</text>
+          <path d="M268 20 V245" class="s-rule"/>
+          <text x="296" y="22" class="s-dim">ONE FILE</text>
+          <rect x="296" y="40" width="130" height="172" rx="2" class="s-page"/>
+          <path d="M306 40 V212 M309 40 V212" class="s-margin"/>
+          <text x="316" y="62" class="s-tagt">## Steps</text>
+          <rect x="316" y="74" width="9" height="9" class="s-box"/><rect x="331" y="75" width="80" height="6" class="s-bar2"/>
+          <rect x="316" y="92" width="9" height="9" class="s-box"/><rect x="331" y="93" width="66" height="6" class="s-bar2"/>
+          <text x="316" y="128" class="s-tagt">## Why</text>
+          <rect x="316" y="140" width="96" height="5" class="s-bar"/><rect x="316" y="152" width="88" height="5" class="s-bar"/><rect x="316" y="164" width="100" height="5" class="s-bar"/>
+          <text x="316" y="196" class="s-tagt">## Log</text>
+          <rect x="452" y="112" width="60" height="28" rx="2" class="s-tag"/><text x="461" y="130" class="s-tagt">agent</text>
+          <path d="M452 126 H432" class="s-ok" stroke-width="1.6"/><path d="M438 121l-7 5 7 5" class="s-ok" stroke-width="1.6"/>
+          <text x="296" y="240" class="s-dim">1 read · 0 logins · one diff</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+  <div class="wrap"><div class="total" aria-hidden="true"></div></div>
+  <div class="band">
+    <div class="wrap">
+      <h2>What Markdown already gets right</h2>
+      <div class="wins">
+        <div><h3>Anyone can read it</h3><p>Any agent with file access, any person with an editor. No client, no API key, no account.</p></div>
+        <div><h3>Git is the history</h3><p>Blame, diff, branch, revert, and review in the same pull request as the code it describes.</p></div>
+        <div><h3>The reason sits by the item</h3><p>A checkbox, its gate and the paragraph explaining it are a few lines apart, and they move together.</p></div>
+        <div><h3>Nothing to run</h3><p>Works offline, on a branch, in CI and inside a sandboxed agent. The file is the whole system.</p></div>
+      </div>
+      <h2 style="margin-top:var(--s7)">What it lacks is what a database gives you</h2>
+      <p class="prose muted" style="margin-top:var(--s3)">Rivet adds four things and leaves the format alone.</p>
+      <div class="cells c4">
+        <div><b>Addresses</b><span>Heading paths and list positions on any file, checked by revision, and stable ids where an address must last.</span></div>
+        <div><b>Guarded writes</b><span>Optimistic concurrency per unit: a stale write is refused, never merged blind.</span></div>
+        <div><b>Typed queries</b><span>Open items across every file as records with fields.</span></div>
+        <div><b>Commits</b><span>Optionally one git commit per write, so history says who changed what.</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="wrap"><div class="total" aria-hidden="true"></div></div>
+  <div class="band">
+    <div class="wrap">
+      <h2>Compared with the alternatives</h2>
+      <p class="prose muted" style="margin-top:var(--s3)">Each of these is a good answer to a different question. The columns are the properties shared agent state needs.</p>
+      <div class="tablebox" style="margin-top:var(--s5)">
+        <table class="matrix">
+          <thead><tr><th>Where the state lives</th><th>Open in any editor</th><th>Reviewed in git</th><th>Prose beside state</th><th>Safe concurrent writes</th><th>Typed queries</th><th>No service to run</th></tr></thead>
+          <tbody>
+<tr><td><b>Plain Markdown</b><small>no tool</small></td><td><span class="m y">yes</span></td><td><span class="m y">yes</span></td><td><span class="m y">yes</span></td><td><span class="m n">no</span><small>last writer wins</small></td><td><span class="m n">no</span></td><td><span class="m y">yes</span></td></tr>
+<tr><td><b>Issue tracker</b><small>GitHub Issues, Linear, Jira</small></td><td><span class="m p">partly</span><small>its own web UI</small></td><td><span class="m n">no</span><small>lives outside the repo</small></td><td><span class="m p">partly</span><small>description and comments, fields apart</small></td><td><span class="m y">yes</span><small>server-side</small></td><td><span class="m y">yes</span></td><td><span class="m n">no</span><small>network, auth, rate limits</small></td></tr>
+<tr><td><b>Hosted docs</b><small>Notion, Google Docs</small></td><td><span class="m p">partly</span><small>its own editor</small></td><td><span class="m n">no</span><small>lives outside the repo</small></td><td><span class="m y">yes</span></td><td><span class="m p">partly</span><small>live editing for people</small></td><td><span class="m p">partly</span><small>Notion databases</small></td><td><span class="m n">no</span><small>an API and an account</small></td></tr>
+<tr><td><b>Database</b><small>SQLite, Postgres</small></td><td><span class="m n">no</span></td><td><span class="m n">no</span><small>binary or a dump</small></td><td><span class="m n">no</span><small>prose in a text column</small></td><td><span class="m y">yes</span><small>transactions</small></td><td><span class="m y">yes</span><small>SQL</small></td><td><span class="m p">partly</span><small>SQLite yes, Postgres no</small></td></tr>
+<tr><td><b>JSON or YAML state file</b></td><td><span class="m p">partly</span><small>easy to break by hand</small></td><td><span class="m y">yes</span></td><td><span class="m n">no</span><small>prose as escaped strings</small></td><td><span class="m n">no</span><small>whole-file rewrites</small></td><td><span class="m p">partly</span><small>with jq</small></td><td><span class="m y">yes</span></td></tr>
+<tr><td><b>Agent issue tracker</b><small>records plus a local database, e.g. Beads</small></td><td><span class="m p">partly</span><small>through its CLI</small></td><td><span class="m p">partly</span><small>records committed, merged by driver</small></td><td><span class="m p">partly</span><small>description fields</small></td><td><span class="m p">partly</span><small>merge after the fact</small></td><td><span class="m y">yes</span></td><td><span class="m y">yes</span></td></tr>
+<tr class="us"><td><b>Rivet</b><small>Markdown plus guarded writes</small></td><td><span class="m y">yes</span></td><td><span class="m y">yes</span><small>one write, one commit</small></td><td><span class="m y">yes</span></td><td><span class="m y">yes</span><small>refused if stale ¹</small></td><td><span class="m y">yes</span><small>list items and files</small></td><td><span class="m y">yes</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">¹ Among writers that use Rivet in the same checkout, which share its project lock. Across separate clones, git merges as it always does.</p>
+    </div>
+  </div>
+  <div class="wrap"><div class="total" aria-hidden="true"></div></div>
+  <div class="band">
+    <div class="wrap">
+      <h2>When to pick something else</h2>
+      <div class="else">
+        <div><h3>Many people need to be told</h3><p>Assignment, notifications, permissions and a board for a team: use an issue tracker, and link the ticket from the Markdown.</p></div>
+        <div><h3>High write rates or big data</h3><p>Thousands of records, or writes every second: use a database. Rivet is sized for files people still read: measured on a 30,000-line, 1.2 MB tracker, a read takes about 0.1 s and a write about 0.24 s.</p></div>
+        <div><h3>One change across many files</h3><p>A Rivet batch changes one file. If several files must change together or not at all, that is not supported today.</p></div>
+        <div><h3>Writers on different machines</h3><p>The guard works inside one checkout. Agents in separate clones still meet at a git merge.</p></div>
+      </div>
+      <div class="next"><a href="#how">How it works →</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HOW ============ -->
+<section class="view" id="v-how" data-view="how" hidden>
+  <div class="wrap phead">
+    <div class="eyebrow">How it works</div>
+    <h1>Read a unit. Write that unit. Prove nothing else moved.</h1>
+    <p>Rivet is a command-line tool, <code>markrivet</code>. Each command reads one JSON object on stdin and prints one on stdout, so any agent that can run a shell command can use it.</p>
+  </div>
+  <div class="wrap"><div class="total" aria-hidden="true"></div></div>
+  <div class="band" style="padding-top:var(--s6)">
+    <div class="wrap">
+      <h2>The read</h2>
+      <div class="cols">
+        <div>
+          <h3><code>map</code> outlines a file</h3>
+          <p>Sections and lists with their handles and lines, plus one revision for the file, without the content. An agent sees the shape of a long file first and asks only for the part it needs.</p>
+        </div>
+        <div>
+          <h3><code>get</code> returns one unit with its guard</h3>
+          <p>One section, item, block or frontmatter key, and the revision to quote back when writing it. A typed item also comes back as fields.</p>
+        </div>
+      </div>
+<pre style="margin-top:var(--s5)"><span class="c">$</span> echo '{"path": "plans/release.md"}' | markrivet map
+{"kind":"section","title":"Release plan","id":"j6g7bGGH","line":7}
+{"kind":"section","title":"Steps","id":"c4SXHtlX","line":13}
+{"kind":"list","title":null,"id":"30iTKfWP","line":16}
+{"kind":"section","title":"Notes","id":"KIbXR2bd","line":37}
+<span class="c">…</span>
+"revision": <span class="k">"rivet:v1:document:452acc26346fcc7878826a3976e3ceda"</span></pre>
+      <div class="cols" style="margin-top:var(--s6)">
+        <div>
+          <h3>No ids: a handle by position</h3>
+          <p>On a file nobody has stamped, an item is named by its section and its place among the section's items, counted from zero. The guard makes that safe: if another agent inserts above it, the item at that place has a different revision and the write is refused, never misapplied.</p>
+<pre>{"kind": "position",
+ "heading_path": ["Steps"], "index": 0}</pre>
+        </div>
+        <div>
+          <h3>With ids: a handle that lasts</h3>
+          <p>Stamp when you want an address that survives inserts, moves and renames, or a record id that <code>query</code>, archives and other tools can keep citing. Concurrent inserts then never cause a retry.</p>
+<pre>{"kind": "id", "id": "VP4SsEmk"}</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="wrap"><div class="total" aria-hidden="true"></div></div>
+  <div class="band">
+    <div class="wrap">
+      <h2>The write</h2>
+      <p class="prose muted" style="margin-top:var(--s4)">Writes are small and named for what they do: set, insert, delete, append to a section, replace one exact phrase, add or append to a frontmatter key, archive an item with its identity. Several can go in one batch against one file. Every one goes through the same sequence.</p>
+      <ol class="pipe">
+        <li><b>Take the lock</b><span>One writer lock for the whole project.</span></li>
+        <li><b>Re-read the file</b><span>From disk, not from the agent's copy.</span></li>
+        <li><b>Re-check every guard</b><span>Any unit that changed since the agent read it stops the write.</span></li>
+        <li><b>Apply the change</b><span>Only the bytes the write owns are rewritten.</span></li>
+        <li><b>Re-parse the result</b><span>The whole new file must still parse in the supported profile.</span></li>
+        <li><b>Verify the rest</b><span>Nothing outside the declared change may have moved.</span></li>
+        <li><b>Replace durably</b><span>The new file replaces the old one in a single durable step.</span></li>
+        <li class="opt"><b>Commit (opt-in)</b><span>One write, one git commit, made under the same lock.</span></li>
+      </ol>
+    </div>
+  </div>
+  <div class="wrap"><div class="total" aria-hidden="true"></div></div>
+  <div class="band">
+    <div class="wrap">
+      <h2>Typed collections</h2>
+      <p class="prose muted" style="margin-top:var(--s4)">A collection binds a schema to some files. <code>query</code> reads matching records across all of them; <code>update-item</code> changes fields and re-reads them before committing.</p>
+      <div class="cols">
+        <div>
+          <h3>Checkbox items as records</h3>
+          <p>Bind a flat schema to the <code>- [ ]</code> items under a named section. Ticking a box changes one byte, and a new dated batch under the section joins the collection as soon as someone writes it.</p>
+<pre><span class="c">$</span> echo '{"collection": "tasks",
+  "where": [{"field": "done", "op": "eq", "value": false}],
+  "fields": ["title", "actor"]}' | markrivet query
+
+{"path":"plans/release.md","id":"0yOZ13Ml",
+ "fields":{"actor":"human:owner","title":"Ship the widget."}}</pre>
+        </div>
+      </div>
+      <div class="cols" style="margin-top:var(--s6)">
+        <div>
+          <h3>Record a review</h3>
+          <p><code>append_key_item</code> adds one entry to a frontmatter list such as <code>verified</code>, in the list's own style, guarded by that key's revision. Every other byte of the file is kept.</p>
+        </div>
+<pre>{"op": "append_key_item", "key": "verified",
+ "item": {"by": "human:jsmith", "at": "2026-11-22"},
+ "guard": "<span class="k">&lt;verified key revision&gt;</span>"}</pre>
+      </div>
+      <div class="next"><a href="#walkthrough">Watch a full run →</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ WALKTHROUGH ============ -->
+<section class="view" id="v-walkthrough" data-view="walkthrough" hidden>
+  <div class="wrap phead">
+    <div class="eyebrow">Walkthrough</div>
+    <h1>One task file, one session, one refusal.</h1>
+    <p>This is the repository's own walkthrough script, run against two example task files. The test suite runs the same script, so the output below is what the build prints.</p>
+  </div>
+  <div class="wrap"><div class="total" aria-hidden="true"></div></div>
+  <div class="wrap">
+    <div class="steps">
+      <div class="step">
+        <div><div class="n">STEP 1</div><h3>Stamp the file</h3><p>Optional: this run stamps so the ids outlast later edits. A preview first. Rivet mints ids for six sections and three task items and leaves the Notes list alone, because nothing addresses it.</p></div>
+<pre>{"status":"preview",
+ "ops":[{"minted":[
+   {"id":"UZkpIUaR","kind":"section","line":7},
+   {"id":"NK82xv2Z","kind":"section","line":13},
+   <span class="c">…</span>
+   {"id":"nqWQkXlF","kind":"item","line":16},
+   {"id":"slbPP3ce","kind":"item","line":20}]}]}</pre>
+      </div>
+      <div class="step">
+        <div><div class="n">STEP 2</div><h3>Query open items</h3><p>Across both files in the collection. The unstamped one is reported as needing ids rather than silently skipped.</p></div>
+<pre>{"path":"tracking/TRACKING_WIDGETS.md","id":"0yOZ13Ml",
+ "fields":{"actor":"human:owner","title":"Ship the widget."}}
+{"path":"tracking/TRACKING_WIDGETS.md","id":"3cmQL8Gr",
+ "fields":{"actor":"agent","title":"Refresh the fixtures."}}
+<span class="c">diagnostics:</span>
+{"path":"tracking/TRACKING_DOCS.md","line":11,"code":"missing_selector"}</pre>
+      </div>
+      <div class="step">
+        <div><div class="n">STEP 3</div><h3>Read one item, typed</h3><p>The item comes back as text and as fields, with the guard to quote back.</p></div>
+<pre>"typed": {
+  "actor": "agent",
+  "date":  "2026-09-03",
+  "done":  false,
+  "gate":  "the fixture diff is empty.",
+  "title": "Refresh the fixtures."
+}</pre>
+      </div>
+      <div class="step applied">
+        <div><div class="n">STEP 4</div><h3>Close it and log it</h3><p>One batch, one file: tick the box and append a Log entry. The response hands back the next guard.</p></div>
+<pre>{
+  "status": <span class="g">"applied"</span>,
+  "durable": true,
+  "next_guard": "rivet:v1:action:c802a98915ad9aa7df30e369cb79ca2b",
+  "evidence_refreshed": 2
+}</pre>
+      </div>
+      <div class="step refused">
+        <div><div class="n">STEP 5</div><h3>Write from a stale read</h3><p>Another writer quotes the guard from before step 4. Rivet refuses and returns what is there now, so the agent can re-read and decide.</p></div>
+<pre>{
+  "status": <span class="r">"refused"</span>,
+  "code": "guard_conflict",
+  "current": "rivet:v1:action:c802a98915ad9aa7df30e369cb79ca2b"
+}</pre>
+      </div>
+      <div class="step applied">
+        <div><div class="n">STEP 6</div><h3>Recover</h3><p>Re-read, decide, retry with the fresh guard. The item is reopened on purpose, not by accident.</p></div>
+<pre><span class="c">$</span> bash examples/tracker/walkthrough.sh
+<span class="c">…</span>
+reopened 3cmQL8Gr
+walkthrough ok</pre>
+      </div>
+    </div>
+    <div class="next"><a href="#safety">What makes a write safe →</a></div>
+  </div>
+</section>
+
+<!-- ============ SAFETY ============ -->
+<section class="view" id="v-safety" data-view="safety" hidden>
+  <div class="wrap phead">
+    <div class="eyebrow">Write safety</div>
+    <h1>Refuse rather than guess.</h1>
+    <p>Rivet's default answer to anything it is not sure about is no, with a reason precise enough to act on. A refused write changes nothing.</p>
+  </div>
+  <div class="wrap"><div class="total" aria-hidden="true"></div></div>
+  <div class="band" style="padding-top:var(--s6)">
+    <div class="wrap cols" style="margin-top:0">
+      <div>
+        <h2>What it guarantees</h2>
+        <ul class="ticks">
+          <li>A write applies only if every unit it touches is unchanged since the agent read it.</li>
+          <li>A positional write lands on an item with exactly the bytes it read, at the place it read, or is refused. Telling two identical items apart takes ids.</li>
+          <li>Bytes outside the declared change are verified untouched before the file is replaced.</li>
+          <li>A crash during a committed write leaves either its receipt or a pending record, which <code>commit-pending</code> settles.</li>
+          <li>A per-write commit never carries another session's uncommitted edits. A file holding someone else's uncommitted edits is skipped, adopted or refused by policy.</li>
+          <li>Integrity hashes on changed units are refreshed. Hashes that were already stale are reported, not quietly reset.</li>
+        </ul>
+      </div>
+      <div>
+        <h2>What it does not do</h2>
+        <ul class="ticks no">
+          <li>Stop editors that ignore the lock. Outside edits are detected on a best-effort basis.</li>
+          <li>Change several files atomically. A batch targets one file.</li>
+          <li>Guess at Markdown outside its supported profile. Unfamiliar syntax is refused, so a real file can be partly unreadable.</li>
+          <li>Run as a server. There is no MCP server yet.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="wrap"><div class="total" aria-hidden="true"></div></div>
+  <div class="band">
+    <div class="wrap split">
+      <div class="prose stack-4">
+        <h2>Safe on OKF bundles</h2>
+        <p class="muted">Tested on OKF's own sample bundle, 17 files: after stamping every file and editing <code>stale_after</code> and <code>generated.at</code>, every file still passes OKF's reference parser, unknown keys are kept byte for byte, and no trust tier changes.</p>
+      </div>
+<pre><span class="c"># OKF reference parser over the stamped bundle</span>
+ok metrics/revenue.md      tier human-reviewed -&gt; human-reviewed
+ok metrics/gross-margin.md tier human-reviewed -&gt; human-reviewed
+ok log.md                  tier unverified -&gt; unverified
+<span class="c">…</span>
+failures <span class="g">0</span></pre>
+    </div>
+    <div class="wrap split" style="margin-top:var(--s7)">
+      <div class="prose stack-4">
+        <h2>Refusals that group</h2>
+        <p class="muted">When one character blocks many items, say an unclosed <code>&lt;</code> early in a file, every refusal names the same blocker with its line, column and offset. Fifty refusals read as one problem with one fix.</p>
+      </div>
+<pre>{"code": <span class="r">"stamp_refused"</span>, "line": 12,
+ "message": "the list's source before this item
+             carries '&lt;' (markstay §3.4)",
+ "blocker": {"character": "&lt;", "offset": 431,
+             "line": 9, "column": 17}}</pre>
+    </div>
+    <div class="wrap split" style="margin-top:var(--s7)">
+      <div class="prose stack-4">
+        <h2><code style="font-size:.7em">doctor</code></h2>
+        <p class="muted">Checks a collection's coverage, record validity, stable addressing and write prerequisites without changing a byte. Run it before the first stamp and after any big hand edit.</p>
+      </div>
+<pre>{"ok": true, "complete": true, "health": "warning",
+ "summary": {"files_parsed": 2, "items": 5,
+             "valid": 5, "missing_ids": 5}}</pre>
+    </div>
+    <div class="wrap"><div class="next"><a href="#start">Get started →</a></div></div>
+  </div>
+</section>
+
+<!-- ============ START ============ -->
+<section class="view" id="v-start" data-view="start" hidden>
+  <div class="wrap phead">
+    <div class="eyebrow">Get started</div>
+    <h1>Install, init, run the walkthrough.</h1>
+    <p>markrivet targets Linux and builds with Rust 1.89 or later. The walkthrough also needs <code>jq</code>.</p>
+  </div>
+  <div class="wrap"><div class="total" aria-hidden="true"></div></div>
+  <div class="band" style="padding-top:var(--s6)">
+    <div class="wrap steps" style="margin-top:0">
+      <div class="step">
+        <div><div class="n">1 · INSTALL</div><h3>Build the binary</h3><p><code>--version</code> names the commit it was built from.</p></div>
+        <div class="copyrow"><pre id="c1">git clone https://github.com/markrivetmd/markrivet
+cd markrivet
+cargo install --locked --path crates/markrivet-cli
+markrivet --version</pre><button class="copy" type="button" data-copy="c1" id="b1">copy</button></div>
+      </div>
+      <div class="step">
+        <div><div class="n">2 · TRY IT</div><h3>Run the walkthrough</h3><p>Copies the example project to a scratch directory and runs every step on the walkthrough page, checking each result.</p></div>
+        <div class="copyrow"><pre id="c2">bash examples/tracker/walkthrough.sh</pre><button class="copy" type="button" data-copy="c2" id="b2">copy</button></div>
+      </div>
+      <div class="step">
+        <div><div class="n">3 · YOUR FILES</div><h3>Make a project</h3><p>A project is any directory with a <code>.rivet/</code> folder. Edits work on your files straight away; stamp ids, preview first, when you want items to move, archive or be deleted by name.</p></div>
+        <div class="copyrow"><pre id="c3">markrivet --root . init
+echo '{}' | markrivet doctor</pre><button class="copy" type="button" data-copy="c3" id="b3">copy</button></div>
+      </div>
+    </div>
+    <div class="wrap split" style="margin-top:var(--s7)">
+      <div class="prose"><h2>Read next</h2></div>
+      <div class="tablebox">
+        <table style="min-width:0">
+          <tbody>
+            <tr><td><b>Usage guide</b></td><td>Protocol, selectors, revisions, every write, typed collections, git, limits. <a href="https://github.com/markrivetmd/markrivet/blob/master/docs/usage.md">usage.md</a></td></tr>
+            <tr><td><b>Parser contract</b></td><td>Source spans, id attachment, identity and guards, for anyone building on Rivet. <a href="https://github.com/markrivetmd/markrivet/blob/master/docs/parser-contract.md">parser-contract.md</a></td></tr>
+            <tr><td><b>markstay</b></td><td>The id format Rivet writes. <a href="https://markstay.org">markstay.org</a></td></tr>
+            <tr><td><b>OKF</b></td><td>The Open Knowledge Format spec. <a href="https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md">SPEC.md</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
 </main>
-</body>
-</html>
+
+<footer>
+  <div class="wrap">
+    <span>markrivet 0.1 · guarded writes for shared Markdown</span>
+    <span>Ids by <a href="https://markstay.org">markstay</a></span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var NS="http://www.w3.org/2000/svg", g=document.getElementById("rules");
+  if(g){ for(var y=70;y<=420;y+=22){var l=document.createElementNS(NS,"line");l.setAttribute("x1",130);l.setAttribute("x2",430);l.setAttribute("y1",y);l.setAttribute("y2",y);l.setAttribute("class","s-rule");g.appendChild(l);} }
+
+  var views=["home","why","how","walkthrough","safety","start"];
+  function show(){
+    var name=(location.hash||"#home").slice(1); if(views.indexOf(name)<0) name="home";
+    document.querySelectorAll(".view").forEach(function(v){ v.hidden=v.dataset.view!==name; });
+    document.querySelectorAll("nav.main a").forEach(function(a){
+      if(a.getAttribute("href")==="#"+name) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current");
+    });
+  }
+  window.addEventListener("hashchange",function(){show();window.scrollTo(0,0);});
+  show();
+
+  document.querySelectorAll(".copy").forEach(function(b){
+    b.addEventListener("click",function(){
+      var pre=document.getElementById(b.dataset.copy), t=pre.textContent;
+      function sel(){var r=document.createRange();r.selectNodeContents(pre);var s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent="selected";}
+      try{navigator.clipboard.writeText(t).then(function(){b.textContent="copied";},sel);}catch(e){sel();}
+      setTimeout(function(){b.textContent="copy";},1600);
+    });
+  });
+})();
+</script>
