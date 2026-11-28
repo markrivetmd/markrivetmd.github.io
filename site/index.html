@@ -254,7 +254,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:var(--s4) var(--s6);justify-content
       <div>
         <div class="eyebrow">Markdown files · many agents · one record</div>
         <h1>Every agent's write is <span class="ok">entered</span>. Stale ones are refused.</h1>
-        <p class="lede">markrivet (Rivet for short) checks every write to ordinary Markdown against a revision of exactly the part it replaces. It works on any file as it stands, and stable ids are there when an address has to outlast edits. Two agents can change different parts of the same file at the same moment, and both changes land.</p>
+        <p class="lede">For repos where several coding agents edit the same plans, task lists and notes. markrivet (Rivet for short) checks every write against a revision of exactly the part it replaces, so two agents can change different parts of one file at the same moment and both changes land, while a write made from a stale read is refused. It works on any Markdown file as it stands.</p>
         <div class="cta">
           <a class="btn solid" href="#walkthrough">See it run</a>
           <a class="btn line" href="#how">How it works</a>
@@ -427,9 +427,9 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:var(--s4) var(--s6);justify-content
       </div>
       <div class="facts" style="margin-top:var(--s7)">
         <span><b>0.1</b> early release</span>
-        <span><b>Rust</b> CLI, JSON in, JSON out</span>
+        <span><b>Built for agents</b> to call</span>
         <span><b>Linux</b> first</span>
-        <span><b>markstay v1.10</b> ids</span>
+        <span><b>Your Markdown</b>, as it stands</span>
         <span><b>No database</b>, no daemon</span>
       </div>
       <div class="next"><a href="#why">Why Markdown →</a></div>
@@ -545,7 +545,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:var(--s4) var(--s6);justify-content
   <div class="wrap phead">
     <div class="eyebrow">How it works</div>
     <h1>Read a unit. Write that unit. Prove nothing else moved.</h1>
-    <p>Rivet is a command-line tool, <code>markrivet</code>. Each command reads one JSON object on stdin and prints one on stdout, so any agent that can run a shell command can use it.</p>
+    <p>Rivet is a command-line tool, <code>markrivet</code>. Each command reads one JSON object on stdin and prints one on stdout, so any agent that can run a shell command can use it. You rarely type these yourself: your agents do, and you read the file.</p>
   </div>
   <div class="wrap"><div class="total" aria-hidden="true"></div></div>
   <div class="band" style="padding-top:var(--s6)">
@@ -774,7 +774,7 @@ validate.py errors <span class="g">0</span> -&gt; <span class="g">0</span></pre>
 <section class="view" id="v-start" data-view="start" hidden>
   <div class="wrap phead">
     <div class="eyebrow">Get started</div>
-    <h1>Install, init, run the walkthrough.</h1>
+    <h1>Install, read a file, hand it to your agent.</h1>
     <p>markrivet targets Linux and builds with Rust 1.89 or later. The walkthrough also needs <code>jq</code>.</p>
   </div>
   <div class="wrap"><div class="total" aria-hidden="true"></div></div>
@@ -788,13 +788,28 @@ cargo install --locked --path crates/markrivet-cli
 markrivet --version</pre><button class="copy" type="button" data-copy="c1" id="b1">copy</button></div>
       </div>
       <div class="step">
-        <div><div class="n">2 · TRY IT</div><h3>Run the walkthrough</h3><p>Copies the example project to a scratch directory and runs every step on the walkthrough page, checking each result.</p></div>
-        <div class="copyrow"><pre id="c2">bash examples/tracker/walkthrough.sh</pre><button class="copy" type="button" data-copy="c2" id="b2">copy</button></div>
+        <div><div class="n">2 · READ ONE FILE</div><h3>Point it at a file you have</h3><p>Any Markdown, no ids and no config. <code>map</code> outlines the file; <code>get</code> returns one section with the revision to quote back when writing it. Use a heading from your own file.</p></div>
+        <div class="copyrow"><pre id="c2">markrivet --root . init
+echo '{"path": "AGENTS.md"}' | markrivet map
+echo '{"path": "AGENTS.md", "select":
+  {"kind": "heading_path", "path": ["Tasks"]}}' | markrivet get</pre><button class="copy" type="button" data-copy="c2" id="b2">copy</button></div>
       </div>
       <div class="step">
-        <div><div class="n">3 · YOUR FILES</div><h3>Make a project</h3><p>A project is any directory with a <code>.rivet/</code> folder. Edits work on your files straight away; stamp ids, preview first, when you want items to move, archive or be deleted by name.</p></div>
-        <div class="copyrow"><pre id="c3">markrivet --root . init
-echo '{}' | markrivet doctor</pre><button class="copy" type="button" data-copy="c3" id="b3">copy</button></div>
+        <div><div class="n">3 · TELL YOUR AGENT</div><h3>Add this to AGENTS.md</h3><p>Agents edit files with their own tools unless told otherwise. Name the files several agents share.</p></div>
+        <div class="copyrow"><pre id="c3">## Shared files
+Write PLAN.md and TODO.md through markrivet,
+never with Edit or apply_patch.
+- `get` the unit, then `set` or `append` it,
+  passing the `revision` it returned as `guard`.
+- For a list item, `set` takes the `content`
+  that `get` returned, not `text`.
+- Exit 2 with `guard_conflict` means it changed
+  since you read it: re-read, then decide again.
+- Usage: https://github.com/markrivetmd/markrivet/blob/master/docs/usage.md</pre><button class="copy" type="button" data-copy="c3" id="b3">copy</button></div>
+      </div>
+      <div class="step">
+        <div><div class="n">4 · SEE A REFUSAL</div><h3>Run the walkthrough</h3><p>Copies the example project to a scratch directory and runs every step on the walkthrough page, including a write from a stale read being refused and recovered. Each result is checked.</p></div>
+        <div class="copyrow"><pre id="c4">bash examples/tracker/walkthrough.sh</pre><button class="copy" type="button" data-copy="c4" id="b4">copy</button></div>
       </div>
     </div>
     <div class="wrap split" style="margin-top:var(--s7)">
