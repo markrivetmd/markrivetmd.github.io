@@ -725,6 +725,7 @@ walkthrough ok</pre>
           <li>Change several files atomically. A batch targets one file.</li>
           <li>Guess at Markdown outside its supported profile. Unfamiliar syntax is refused, so a real file can be partly unreadable.</li>
           <li>Run as a server. There is no MCP server yet.</li>
+          <li>Prove who an actor is. A <code>verified</code> entry records the <code>by</code> it is given; Rivet checks its shape, not who sent it.</li>
         </ul>
       </div>
     </div>
@@ -734,14 +735,14 @@ walkthrough ok</pre>
     <div class="wrap split">
       <div class="prose stack-4">
         <h2>Safe on OKF bundles</h2>
-        <p class="muted">Tested on OKF's own sample bundle, 17 files: after stamping every file and editing <code>stale_after</code> and <code>generated.at</code>, every file still passes OKF's reference parser, unknown keys are kept byte for byte, and no trust tier changes.</p>
+        <p class="muted">Tested on the sample bundle from the OKF v0.3 spec, 17 files and 9 concepts. Rivet stamped every file, edited <code>stale_after</code> and <code>generated.at</code>, then appended a <code>verified</code> entry. Every file passed OKF's <code>validate.py</code> before and after with no findings, and every key Rivet did not write kept its bytes. Trust tiers moved as the spec says they should: bumping <code>generated.at</code> made each earlier review stale, and the new verification brought all 9 concepts back.</p>
       </div>
-<pre><span class="c"># OKF reference parser over the stamped bundle</span>
-ok metrics/revenue.md      tier human-reviewed -&gt; human-reviewed
-ok metrics/gross-margin.md tier human-reviewed -&gt; human-reviewed
-ok log.md                  tier unverified -&gt; unverified
+<pre><span class="c"># OKF v0.3 scan.py: before -&gt; generated.at bump -&gt; verified append</span>
+metrics/revenue.md   human-reviewed -&gt; unverified -&gt; machine-confirmed
+tables/orders.md     human-reviewed -&gt; unverified -&gt; machine-confirmed
+skills/run-on-bq.md  unverified     -&gt; unverified -&gt; machine-confirmed
 <span class="c">…</span>
-failures <span class="g">0</span></pre>
+validate.py errors <span class="g">0</span> -&gt; <span class="g">0</span></pre>
     </div>
     <div class="wrap split" style="margin-top:var(--s7)">
       <div class="prose stack-4">
@@ -802,7 +803,7 @@ echo '{}' | markrivet doctor</pre><button class="copy" type="button" data-copy="
             <tr><td><b>Usage guide</b></td><td>Protocol, selectors, revisions, every write, typed collections, git, limits. <a href="https://github.com/markrivetmd/markrivet/blob/master/docs/usage.md">usage.md</a></td></tr>
             <tr><td><b>Parser contract</b></td><td>Source spans, id attachment, identity and guards, for anyone building on Rivet. <a href="https://github.com/markrivetmd/markrivet/blob/master/docs/parser-contract.md">parser-contract.md</a></td></tr>
             <tr><td><b>markstay</b></td><td>The id format Rivet writes. <a href="https://markstay.org">markstay.org</a></td></tr>
-            <tr><td><b>OKF</b></td><td>The Open Knowledge Format spec. <a href="https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md">SPEC.md</a></td></tr>
+            <tr><td><b>OKF</b></td><td>The Open Knowledge Format spec. <a href="https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md">SPEC.md</a></td></tr>
           </tbody>
         </table>
       </div>
