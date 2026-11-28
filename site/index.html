@@ -327,16 +327,19 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:var(--s4) var(--s6);justify-content
         <p>A Markdown file is the easiest shared state there is: a plan, a task list, a changelog, a handover note. People edit it by hand, git diffs it, every agent can read it. It stops being safe once several agents write to the same file at once.</p>
         <p>Nothing errors. A ticked step comes back unticked, a note goes missing, and nobody notices until someone asks why.</p>
       </div>
+      <div>
       <div class="tablebox">
         <table>
           <thead><tr><th>How the edit is made</th><th>What goes wrong</th></tr></thead>
           <tbody>
             <tr><td>Rewrite the whole file</td><td class="fail">Last writer wins. Another agent's change is erased.</td></tr>
-            <tr><td>Find and replace text</td><td class="fail">The match is ambiguous, or the text changed since it was read.</td></tr>
+            <tr><td>Exact-match edit tools (Edit, apply_patch)</td><td class="fail">Refuse when the old text is gone or ambiguous. They check only the bytes they replace, so an edit lands over a note added beside it, and shell writes skip the check entirely.</td></tr>
             <tr><td>Edit by line number</td><td class="fail">Lines shift under a concurrent insert, so the edit lands on the wrong item.</td></tr>
             <tr class="us"><td><b>Rivet:</b> address by id, guard by revision</td><td class="pass">Both edits land, or the stale one is refused with the current revision.</td></tr>
           </tbody>
         </table>
+      </div>
+      <p class="note">Exact-match tools make lost writes rarer. Rivet covers the cases they miss.</p>
       </div>
     </div>
   </div>
@@ -506,7 +509,8 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:var(--s4) var(--s6);justify-content
         <table class="matrix">
           <thead><tr><th>Where the state lives</th><th>Open in any editor</th><th>Reviewed in git</th><th>Prose beside state</th><th>Safe concurrent writes</th><th>Typed queries</th><th>No service to run</th></tr></thead>
           <tbody>
-<tr><td><b>Plain Markdown</b><small>no tool</small></td><td><span class="m y">yes</span></td><td><span class="m y">yes</span></td><td><span class="m y">yes</span></td><td><span class="m n">no</span><small>last writer wins</small></td><td><span class="m n">no</span></td><td><span class="m y">yes</span></td></tr>
+<tr><td><b>Plain Markdown</b><small>whole-file writes</small></td><td><span class="m y">yes</span></td><td><span class="m y">yes</span></td><td><span class="m y">yes</span></td><td><span class="m n">no</span><small>last writer wins</small></td><td><span class="m n">no</span></td><td><span class="m y">yes</span></td></tr>
+<tr><td><b>Plain Markdown</b><small>exact-match edits: Edit, apply_patch</small></td><td><span class="m y">yes</span></td><td><span class="m y">yes</span></td><td><span class="m y">yes</span></td><td><span class="m p">partly</span><small>refuses a missing match, not a stale decision</small></td><td><span class="m n">no</span></td><td><span class="m y">yes</span></td></tr>
 <tr><td><b>Issue tracker</b><small>GitHub Issues, Linear, Jira</small></td><td><span class="m p">partly</span><small>its own web UI</small></td><td><span class="m n">no</span><small>lives outside the repo</small></td><td><span class="m p">partly</span><small>description and comments, fields apart</small></td><td><span class="m y">yes</span><small>server-side</small></td><td><span class="m y">yes</span></td><td><span class="m n">no</span><small>network, auth, rate limits</small></td></tr>
 <tr><td><b>Hosted docs</b><small>Notion, Google Docs</small></td><td><span class="m p">partly</span><small>its own editor</small></td><td><span class="m n">no</span><small>lives outside the repo</small></td><td><span class="m y">yes</span></td><td><span class="m p">partly</span><small>live editing for people</small></td><td><span class="m p">partly</span><small>Notion databases</small></td><td><span class="m n">no</span><small>an API and an account</small></td></tr>
 <tr><td><b>Database</b><small>SQLite, Postgres</small></td><td><span class="m n">no</span></td><td><span class="m n">no</span><small>binary or a dump</small></td><td><span class="m n">no</span><small>prose in a text column</small></td><td><span class="m y">yes</span><small>transactions</small></td><td><span class="m y">yes</span><small>SQL</small></td><td><span class="m p">partly</span><small>SQLite yes, Postgres no</small></td></tr>
