@@ -799,10 +799,10 @@ echo '{"path": "AGENTS.md", "select":
   {"kind": "heading_path", "path": ["Tasks"]}}' | markrivet get</pre><button class="copy" type="button" data-copy="c2" id="b2">copy</button></div>
       </div>
       <div class="step">
-        <div><div class="n">3 · TELL YOUR AGENT</div><h3>Add this to AGENTS.md</h3><p>Agents edit files with their own tools unless told otherwise. Name the files several agents share.</p></div>
+        <div><div class="n">3 · TELL YOUR AGENT</div><h3>Add this to AGENTS.md</h3><p>Agents edit files with their own tools unless told otherwise. Put the files your agents share on the <code>Files:</code> line; the rest works as it is.</p></div>
         <div class="copyrow"><pre id="c3">## Shared files
-Write PLAN.md and TODO.md through markrivet,
-never with Edit or apply_patch.
+Files: PLAN.md, TODO.md
+Write these through markrivet, never with Edit or apply_patch.
 - `get` the unit, then `set` or `append` it,
   passing the `revision` it returned as `guard`.
 - For a list item, `set` takes the `content`
