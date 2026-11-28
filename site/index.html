@@ -525,9 +525,9 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:var(--s4) var(--s6);justify-content
       <h2>When to pick something else</h2>
       <div class="else">
         <div><h3>Many people need to be told</h3><p>Assignment, notifications, permissions and a board for a team: use an issue tracker, and link the ticket from the Markdown.</p></div>
-        <div><h3>High write rates or big data</h3><p>Thousands of records, or writes every second: use a database. Rivet is sized for files people still read: measured on a 30,000-line, 1.2 MB tracker, a read takes about 0.1 s and a write about 0.24 s.</p></div>
+        <div><h3>High write rates or big data</h3><p>Thousands of records, or writes every second: use a database. Rivet is sized for files people still read: measured on a 30,000-line, 1.2 MB tracker, a read takes about 0.1 s and a write about 0.24 s. A task queue that agents churn through and nobody reads as prose fits an agent issue tracker such as <a href="https://github.com/gastownhall/beads">Beads</a> better.</p></div>
         <div><h3>One change across many files</h3><p>A Rivet batch changes one file. If several files must change together or not at all, that is not supported today.</p></div>
-        <div><h3>Writers on different machines</h3><p>The guard works inside one checkout. Agents in separate clones still meet at a git merge.</p></div>
+        <div><h3>Writers on different machines</h3><p>The guard works inside one checkout. Agents in separate clones still meet at a git merge. A tracker with its own sync fits better: Beads keeps its issues in Dolt and moves them between machines with Dolt's push and pull.</p></div>
       </div>
       <div class="next"><a href="#how">How it works →</a></div>
     </div>
