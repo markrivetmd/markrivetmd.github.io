@@ -254,7 +254,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:var(--s4) var(--s6);justify-content
       <div>
         <div class="eyebrow">Markdown files · many agents · one record</div>
         <h1>Every agent's write is <span class="ok">entered</span>. Stale ones are refused.</h1>
-        <p class="lede">For repos where several coding agents edit the same plans, task lists and notes. markrivet (Rivet for short) checks every write against a revision of exactly the part it replaces, so two agents can change different parts of one file at the same moment and both changes land, while a write made from a stale read is refused. It works on any Markdown file as it stands.</p>
+        <p class="lede">For repos where several coding agents edit the same plans, task lists and notes. markrivet (Rivet for short) checks every write against a revision of exactly the part it replaces, so two agents can change different parts of one file at the same moment and both changes land, while a write made from a stale read is refused. Start on one file with no setup; add ids, commits and typed queries only when you need them.</p>
         <div class="cta">
           <a class="btn solid" href="#walkthrough">See it run</a>
           <a class="btn line" href="#how">How it works</a>
@@ -382,16 +382,19 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:var(--s4) var(--s6);justify-content
       <div class="parts">
         <div class="part">
           <div class="verb">Address<span>.</span></div>
+          <div class="eyebrow">No setup</div>
           <p>Name a section by its heading path and an item by its place among that section's list items, on any file, no setup. For addresses that survive moves and renames, stamp short ids that other <a href="https://markstay.org">markstay</a> tools read too.</p>
           <code>&lt;!-- stay:VP4SsEmk --&gt;</code>
         </div>
         <div class="part">
           <div class="verb">Guard<span>.</span></div>
+          <div class="eyebrow">Built in</div>
           <p>A read returns a revision of exactly that unit. A write must present it. If the unit changed in between, the write is refused, and told what is there now or where the item went.</p>
           <code>rivet:v1:action:c802a989…</code>
         </div>
         <div class="part">
           <div class="verb">Commit<span>.</span></div>
+          <div class="eyebrow">Opt-in</div>
           <p>Optionally, each accepted write becomes exactly one git commit, made under the project lock, so it never sweeps up another session's unsaved edits.</p>
           <code>"git": {"commit": "per-write"}</code>
         </div>
@@ -407,6 +410,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:var(--s4) var(--s6);justify-content
         <div class="eyebrow">Still just Markdown</div>
         <h2>The file stays yours.</h2>
         <p>Rivet needs nothing added to start. Ids, when you want them, live in comments that renderers hide. Agents write through Rivet, so every change is guarded; people read and ask. The file still opens in any editor and diffs stay readable, and a hand edit made anyway is never overwritten. A hand edit elsewhere in the file rides along untouched. One to the same item refuses the agent's write, with the current revision or, for a positional handle, where the item went; the agent re-reads, sees the edit, and retries on top of it or drops its change (<a href="#walkthrough">steps 5 and 6</a>). With per-write commits, <code>adopt</code> commits the hand edit as its own commit, named in an <code>Includes-outside-edit</code> trailer.</p>
+        <p>Stop using Rivet and there is nothing to convert: delete <code>.rivet/</code>, and the ids are comments renderers hide. The files and their git history are the record.</p>
       </div>
       <div class="pair">
         <div><div class="label">Before</div>
@@ -488,7 +492,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:var(--s4) var(--s6);justify-content
         <div><h3>Anyone can read it</h3><p>Any agent with file access, any person with an editor. No client, no API key, no account.</p></div>
         <div><h3>Git is the history</h3><p>Blame, diff, branch, revert, and review in the same pull request as the code it describes.</p></div>
         <div><h3>The reason sits by the item</h3><p>A checkbox, its gate and the paragraph explaining it are a few lines apart, and they move together.</p></div>
-        <div><h3>Nothing to run</h3><p>Works offline, on a branch, in CI and inside a sandboxed agent. The file is the whole system.</p></div>
+        <div><h3>Nothing to run or migrate</h3><p>Works offline, on a branch, in CI and inside a sandboxed agent. Adopting Rivet changes no format and moves no data: the first write works on the file you have.</p></div>
       </div>
       <h2 style="margin-top:var(--s7)">What it lacks is what a database gives you</h2>
       <p class="prose muted" style="margin-top:var(--s3)">Rivet adds four things and leaves the format alone.</p>
@@ -812,6 +816,7 @@ never with Edit or apply_patch.
         <div class="copyrow"><pre id="c4">bash examples/tracker/walkthrough.sh</pre><button class="copy" type="button" data-copy="c4" id="b4">copy</button></div>
       </div>
     </div>
+    <div class="wrap"><p class="prose muted" style="margin-top:var(--s6)">Steps 1 to 4 give you the full guarantee inside one checkout. Stable ids, per-write commits and typed collections are in the <a href="https://github.com/markrivetmd/markrivet/blob/master/docs/usage.md">usage guide</a> for when you need them.</p></div>
     <div class="wrap split" style="margin-top:var(--s7)">
       <div class="prose"><h2>Read next</h2></div>
       <div class="tablebox">
