@@ -369,6 +369,22 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:var(--s4) var(--s6);justify-content
           <h3>Typed: checkbox lists</h3>
           <p>A schema turns <code>- [ ]</code> items into records with fields read from the text: a tag, a bold title, a date, <code>**Label**:</code> lines. Task lists, release checklists, review findings and acceptance criteria all work.</p>
         </div>
+        <div>
+          <h3>Typed: whole files</h3>
+          <p>Bind a folder and each file becomes one record, its fields read from frontmatter. A folder of decision records answers "which are still proposed", and a set of plans "which are stale", with the same <code>query</code>.</p>
+        </div>
+      </div>
+      <div class="okf">
+        <span class="stamp v">OKF v0.3</span>
+        <div class="stack-3">
+          <h3>Reads and writes OKF bundles</h3>
+          <p>An <a href="https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md">Open Knowledge Format</a> bundle is a folder of Markdown concepts typed by frontmatter. Rivet reads its concepts as file records and writes their frontmatter. It does not compute trust tiers or create concepts.</p>
+        </div>
+        <ul class="ticks" style="margin:0">
+          <li>Query concepts by <code>status</code> or <code>stale_after</code>.</li>
+          <li>Record a review: set <code>stale_after</code> and append a <code>verified</code> entry in one write, guarded by the concept's frontmatter revision.</li>
+          <li>Checked with OKF's own <code>validate.py</code> and <code>scan.py</code> on its <code>acme_retail</code> sample at commit <code>527e81a</code>: no new error or warning, and trust tiers moved only where a write changed <code>verified</code> or <code>generated.at</code>.</li>
+        </ul>
       </div>
     </div>
   </div>
@@ -499,7 +515,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:var(--s4) var(--s6);justify-content
       <div class="cells c4">
         <div><b>Addresses</b><span>Heading paths and list positions on any file, checked by revision, and stable ids where an address must last.</span></div>
         <div><b>Guarded writes</b><span>Optimistic concurrency per unit: a stale write is refused, never merged blind.</span></div>
-        <div><b>Typed queries</b><span>Open items across every file as records with fields.</span></div>
+        <div><b>Typed queries</b><span>Open items across every file, or every file in a folder, as records with fields.</span></div>
         <div><b>Commits</b><span>Optionally one git commit per write, so history says who changed what.</span></div>
       </div>
     </div>
@@ -619,6 +635,18 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:var(--s4) var(--s6);justify-content
 
 {"path":"plans/release.md","id":"0yOZ13Ml",
  "fields":{"actor":"human:owner","title":"Ship the widget."}}</pre>
+        </div>
+        <div>
+          <h3>Files as records</h3>
+          <p>Bind a folder and each file is one record, its fields read from frontmatter. Here, the concepts in an OKF bundle whose <code>stale_after</code> falls before 2027; the schema names OKF's <code>type</code> key <code>kind</code>.</p>
+<pre><span class="c">$</span> echo '{"collection": "concepts",
+  "where": [{"field": "stale_after", "op": "lt",
+             "value": "2027-01-01T00:00:00Z"}],
+  "fields": ["kind", "title"]}' | markrivet query
+
+{"path":"bundle/metrics/revenue.md",
+ "fields":{"kind":"Metric","title":"Revenue"}}
+<span class="c">…</span></pre>
         </div>
       </div>
       <div class="cols" style="margin-top:var(--s6)">
